@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+
+    <script src="https://cdn.jsdelivr.net/gh/foobar404/wave.js/dist/bundle.js">
+
+    </script>
+
+    <style>
+        canvas {
+            background-color: beige;
+        }
+
+        .red {
+            background-color: red;
+        }
+
+        .green {
+            background-color: green;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<h1>Simon Cam</h1>
+
+<div id="video_container">
+
+   <!-- img  src="http://192.168.5.114:80/video_feed" alt="Video Stream" -->
+   No img canvas
+
+</div>
+
+<div id="audio_container">
+
+    <audio id="audioElmId" crossorigin controls> <!-- controls autoplay -->
+        <source src="http://192.168.5.114/audio_feed" type="audio/wav" >
+        <!-- source src="http://localhost:5000/audio" type="audio/wav" -->
+        Your browser does not support the audio element.
+    </audio>
+
+    <canvas id="canvasElmId" height="200" width="700"></canvas>
+
+    <button onclick="start_audio()">Start Audio</button>
+    <button onclick="stop_audio()">Stopp Audio</button>
+
+</div>
+
+<script>
+    let host = "http://192.168.5.114:80/"
+    let audioElement = document.querySelector("#audioElmId");
+
+    let canvasElement = document.querySelector("#canvasElmId");
+ let wave = new Wave(audioElement, canvasElement);
+    wave.addAnimation(
+        new wave.animations.Wave({
+                lineWidth: 35,
+                lineColor: "red",
+                count: 20
+            }
+        ));
+
+    let intervalId = null;
+
+    function foo1() {
+        alert("foo1")
+    }
+
+    function start_audio() {
+        audioElement.currentTime = 0;
+        audioElement.play()
+        let audioInfo = document.querySelector("#audio_status");
+        audioInfo.innerHTML = "MANUAL STREAMING"
+    }
+
+    function stop_audio() {
+        audioElement.pause()
+
+        let audioInfo = document.querySelector("#audio_status");
+        audioInfo.innerHTML = "NOT STREAMING"
+    }
+
+    function start_video() {
+    fetchEndpoint(
+                'start_video',
+                data => {
+                   alert('vid start')
+
+         let audioInfo = document.querySelector("#video_container");
+        audioInfo.innerHTML = " <img  src='http://192.168.5.114:80/video_feed' alt='Video Stream' > "
+
+
+                }
+            )
+
+    }
+
+    function stop_video() {
+       fetchEndpoint(
+                'stop_video',
+                data => {
+                        alert('vid stop')
+
+ let audioInfo = document.querySelector("#video_container");
+        audioInfo.innerHTML = "NO VIDEO STREAMING"
+
+                }
+            )
+
+    }
+ function start_monitoring() {
+        if (!intervalId) {
+            fetchEndpoint(
+                'start_monitoring',
+                data => {
+                    let audioInfo = document.querySelector("#audio_status");
+                    audioInfo.innerHTML = "MONITORING STARTED"
+                    audioInfo.classList.add("green")
+                    intervalId = setInterval(monitor, 200);
+                }
+            )
+        }
+    }
+
+    function monitor() {
+        fetchEndpoint('monitoring', data => {
+            if (!!data.detection) {
+                start_audio()
+            }
+        }, stop_monitoring)
+    }
+
+    function stop_monitoring() {
+        if (intervalId) {
+            fetchEndpoint(
+                'stop_monitoring',
+                data => {
+                    let audioInfo = document.querySelector("#audio_status");
+                    audioInfo.innerHTML = "MONITORING STOPPED"
+                    audioInfo.classList.remove("green")
+
+                    clearInterval(intervalId);
+                    intervalId = null;
+                }
+            )
+        }
+    }
+
+    function fetchEndpoint(url, action, err) {
+        fetch(host + url)
+            .then(response => response.json())
+            .then(action)
+            .catch(error => {
+                console.error(error);
+                err();
+            });
+    }
+
+</script>
+
+
+<div>
+    <button onclick="start_video()">Start Video</button>
+    <button onclick="stop_video()">Stop Video</button>
+</div>
+
+<div>
+    <p id="audio_status" class="red">Monitoring OFF</p>
+
+    <button onclick="start_monitoring()">Start Monitoring</button>
+    <button onclick="stop_monitoring()">Stop Monitoring</button>
+</div>
+
+</body>
+
+</html>
